@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Математическо Бинго Online</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --panel-bg: #1a237e; /* Наситено кралско синьо за контраст */
+            --accent-yellow: #ffd600;
+            --soft-blue: #e3f2fd;
+            --button-green: #2e7d32;
+        }
+
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--soft-blue);
+            background: radial-gradient(circle, #e3f2fd 0%, #bbdefb 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Централното табло - вече със силен контраст */
+        #app {
+            width: 95%;
+            max-width: 420px;
+            height: 98vh;
+            background: var(--panel-bg);
+            border-radius: 40px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4), inset 0 0 20px rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+            border: 3px solid rgba(255,255,255,0.2);
+        }
+
+        /* Екран за избор на герой */
+        #start-screen {
+            position: absolute; inset: 0;
+            background: #1a237e;
+            z-index: 100;
+            border-radius: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .avatar-title { color: white; margin-bottom: 20px; font-weight: 700; text-transform: uppercase; }
+
+        .av-btn {
+            width: 85px; height: 85px; border-radius: 50%;
+            border: 4px solid var(--accent-yellow);
+            font-size: 45px; cursor: pointer;
+            background: rgba(255,255,255,0.1);
+            margin: 8px;
+            display: inline-flex; justify-content: center; align-items: center;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .av-btn:hover { transform: scale(1.15); background: var(--accent-yellow); }
+
+        h1 { font-size: 1.2rem; color: var(--accent-yellow); margin: 5px 0; font-weight: 900; letter-spacing: 1px; text-shadow: 2px 2px 0px rgba(0,0,0,0.3); }
+
+        /* Статистика */
+        .stats-bar { display: flex; width: 100%; gap: 10px; margin-bottom: 10px; }
+        .stat {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .stat small { color: #bbdefb; font-size: 0.7rem; font-weight: 700; }
+        .stat b { font-size: 1.5rem; color: white; display: block; }
+
+        /* Сфера */
+        #sphere {
+            width: 160px; height: 160px; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #90caf9);
+            border: 6px solid #fff; position: relative; margin: 5px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5); overflow: hidden;
+        }
+
+        .anim-ball {
+            position: absolute; width: 22px; height: 22px; border-radius: 50%;
+            animation: bounce 4s infinite linear; opacity: 0.8;
+        }
+
+        @keyframes bounce {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(130px, 20px); }
+            50% { transform: translate(60px, 130px); }
+            75% { transform: translate(-10px, 50px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        #task-bubble {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 90px; height: 90px; background: #d32f2f; color: white;
+            border-radius: 50%; display: none; justify-content: center;
+            align-items: center; font-size: 24px; font-weight: 900;
+            border: 4px solid white; z-index: 20; box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+        }
+
+        /* Зелена зона за бутоните */
+        #button-zone {
+            width: 100%; background: #2e7d32;
+            padding: 15px; border-radius: 30px; box-sizing: border-box;
+            border: 2px solid rgba(255,255,255,0.2); margin-top: 10px;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .ans-btn {
+            background: white; border: none; padding: 16px; font-size: 2rem;
+            font-weight: 900; border-radius: 20px; cursor: pointer; color: #1b5e20;
+            box-shadow: 0 6px 0 #1b5e20; position: relative; transition: 0.1s;
+        }
+        .ans-btn:active { top: 4px; box-shadow: 0 2px 0 #1b5e20; }
+        
+        .correct { background: #4caf50 !important; color: white !important; box-shadow: 0 6px 0 #1b5e20 !important; }
+        .wrong { background: #f44336 !important; color: white !important; box-shadow: 0 6px 0 #b71c1c !important; }
+
+        /* Бутон Нова задача */
+        #draw-btn {
+            width: 100%; padding: 15px; background: #795548; color: white;
+            border: none; border-radius: 20px; font-size: 1.1rem; font-weight: 900;
+            margin: 10px 0; cursor: pointer; box-shadow: 0 5px 0 #3e2723;
+            text-transform: uppercase;
+        }
+
+        .footer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: auto; }
+        .footer button {
+            padding: 10px; font-size: 0.75rem; border-radius: 12px; border: none;
+            cursor: pointer; color: white; font-weight: 700; text-transform: uppercase;
+            background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="start-screen">
+        <h2 class="avatar-title">Избери герой</h2>
+        <div>
+            <button class="av-btn" onclick="init('🐱')">🐱</button>
+            <button class="av-btn" onclick="init('🦁')">🦁</button>
+            <button class="av-btn" onclick="init('🤖')">🤖</button>
+        </div>
+    </div>
+
+    <div id="p-av" style="font-size: 35px; margin-bottom: 5px;"></div>
+    <h1>БИНГО МАТЕМАТИКА</h1>
+
+    <div class="stats-bar">
+        <div class="stat"><small>ВРЕМЕ</small><br><b id="t">60</b></div>
+        <div class="stat"><small>ТОЧКИ</small><br><b id="s">0</b></div>
+    </div>
+
+    <div id="sphere">
+        <div id="task-bubble"></div>
+        <div class="anim-ball" style="background:#ff5252; left:10%; top:20%;"></div>
+        <div class="anim-ball" style="background:#40c4ff; left:60%; top:70%; animation-delay: 1s;"></div>
+        <div class="anim-ball" style="background:#ffd740; left:30%; top:50%; animation-delay: 2s;"></div>
+        <div class="anim-ball" style="background:#b2ff59; left:80%; top:10%; animation-delay: 0.5s;"></div>
+    </div>
+
+    <button id="draw-btn" onclick="nextQ()">ИЗТЕГЛИ ЗАДАЧА</button>
+
+    <div id="button-zone">
+        <div class="grid">
+            <button class="ans-btn" onclick="check(this)">?</button>
+            <button class="ans-btn" onclick="check(this)">?</button>
+            <button class="ans-btn" onclick="check(this)">?</button>
+            <button class="ans-btn" onclick="check(this)">?</button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <button onclick="location.reload()" style="background:#0288d1">Нова игра</button>
+        <button onclick="res()">Нулиране</button>
+        <button onclick="err()">Грешки</button>
+        <button onclick="stop()" style="background:#d32f2f">Финал</button>
+    </div>
+</div>
+
+<script>
+    let pts = 0, sec = 60, timer = null, cur = null, errs = [], play = false;
+
+    function init(icon) {
+        document.getElementById('p-av').innerText = icon;
+        document.getElementById('start-screen').style.display = 'none';
+        play = true;
+        timer = setInterval(() => {
+            sec--;
+            document.getElementById('t').innerText = sec;
+            if(sec <= 0) stop();
+        }, 1000);
+    }
+
+    function nextQ() {
+        if(!play) return;
+        let isM = Math.random() > 0.5, a, b, txt;
+        if(isM) {
+            a = Math.floor(Math.random()*10)+1; b = Math.floor(Math.random()*10)+1;
+            cur = a * b; txt = a + " × " + b;
+        } else {
+            cur = Math.floor(Math.random()*10)+1; b = Math.floor(Math.random()*10)+1;
+            a = cur * b; txt = a + " : " + b;
+        }
+        document.getElementById('task-bubble').innerText = txt;
+        document.getElementById('task-bubble').style.display = 'flex';
+        
+        let o = [cur];
+        while(o.length < 4) {
+            let f = cur + (Math.floor(Math.random()*11)-5);
+            if(f > 0 && !o.includes(f)) o.push(f);
+        }
+        o.sort(() => Math.random() - 0.5);
+        document.querySelectorAll('.ans-btn').forEach((b, i) => {
+            b.innerText = o[i];
+            b.className = 'ans-btn';
+        });
+    }
+
+    function check(btn) {
+        if(!play || cur === null) return;
+        if(parseInt(btn.innerText) === cur) {
+            btn.classList.add('correct');
+            pts += 10;
+            setTimeout(nextQ, 600);
+        } else {
+            btn.classList.add('wrong');
+            pts = Math.max(0, pts - 5);
+            errs.push(document.getElementById('task-bubble').innerText + " = " + cur);
+        }
+        document.getElementById('s').innerText = pts;
+    }
+
+    function res() {
+        pts = 0; sec = 60; errs = [];
+        document.getElementById('s').innerText = "0";
+        document.getElementById('t').innerText = "60";
+        document.getElementById('task-bubble').style.display = 'none';
+    }
+
+    function err() {
+        alert(errs.length ? "Твоите грешки:\n" + errs.join('\n') : "Няма грешки, браво!");
+    }
+
+    function stop() {
+        play = false; clearInterval(timer);
+        let m = pts >= 80 ? "🌟 МАТЕМАТИЧЕСКИ ГЕНИЙ!" : (pts >= 20 ? "👏 СТРАХОТНО СЕ СПРАВИ!" : "💪 Продължавай да се упражняваш!");
+        alert(m + "\n\nТочки: " + pts);
+    }
+</script>
+</body>
+</html>
